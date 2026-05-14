@@ -1,7 +1,7 @@
 import { prisma } from "../config/prisma.ts";
 
 import { generateAIInsight } from "./ai.service.ts";
-
+import { TrendEnum, RiskLevelEnum, PeriodEnum } from "../enum/insight.enum.ts";
 import {
   calculateConsistency,
   calculateTrend,
@@ -13,6 +13,11 @@ import { analyzeCorrelations } from "./corellation.service.ts";
 
 import { generateSmartRecommendation } from "./recommendation.service.ts";
 
+
+const formatDate = (date: Date): string => {
+  return date.toISOString().split("T")[0]!;
+};
+
 export const generateInsight = async (userId: string) => {
   const habits = await prisma.habit.findMany({
     where: { userId },
@@ -22,38 +27,38 @@ export const generateInsight = async (userId: string) => {
 
   const isDev = process.env.AI_DEV_MODE === "true";
 
-  // 🔥 minimal data untuk production
+  
   if (!isDev && habits.length < 5) {
     return {
       summary: "Not enough data to generate insight",
       recommendation: "Keep tracking your habits daily",
       score: 0,
-      riskLevel: "low",
-      trend: "stable",
+      riskLevel: RiskLevelEnum.LOW,
+      trend: TrendEnum.STABLE,
     };
   }
 
-  // 🔥 period calculation
-  let period: "DAILY" | "WEEKLY" | "MONTHLY";
+ 
+  let period: PeriodEnum;
 
   let startDate: Date;
 
   const endDate: Date = new Date();
 
   if (habits.length >= 30) {
-    period = "MONTHLY";
+    period = PeriodEnum.MONTHLY;
 
     startDate = new Date();
 
     startDate.setDate(endDate.getDate() - 30);
   } else if (habits.length >= 7) {
-    period = "WEEKLY";
+    period = PeriodEnum.WEEKLY;
 
     startDate = new Date();
 
     startDate.setDate(endDate.getDate() - 7);
   } else {
-    period = "DAILY";
+    period = PeriodEnum.DAILY;
 
     startDate = habits[habits.length - 1]!.entryDate;
   }
@@ -105,16 +110,16 @@ export const generateInsight = async (userId: string) => {
 
     riskLevel:
       score < 40
-        ? "high"
+        ? RiskLevelEnum.HIGH
         : score < 70
-        ? "medium"
-        : "low",
+        ? RiskLevelEnum.MEDIUM
+        : RiskLevelEnum.LOW,
 
     period,
 
-    startDate,
+    startDate: formatDate(startDate),
 
-    endDate,
+    endDate: formatDate(endDate),
   };
 
   

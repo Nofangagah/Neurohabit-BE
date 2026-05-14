@@ -1,5 +1,22 @@
-export const generateAIInsight = async (habits: any[]) => {
+interface HabitData {
+  id: string;
+  createdAt: Date;
+  userId: string;
+  sleep: number;
+  work: number;
+  exercise: number;
+  mood: number;
+  note: string | null;
+  entryDate: Date;
+}
 
+interface AIInsightResponse {
+  summary: string;
+}
+
+export const generateAIInsight = async (
+  habits: HabitData[]
+): Promise<AIInsightResponse> => {
   const compactHabits = habits.map((h) => ({
     sleep: h.sleep,
     work: h.work,
@@ -11,22 +28,28 @@ export const generateAIInsight = async (habits: any[]) => {
   const prompt = `
 You are Neurohabit AI.
 
-Analyze the user's habit data and create a short psychological wellness summary.
+Analyze the user's wellness habits and generate a short wellness insight summary.
 
 Focus on:
-- emotional patterns
-- behavior patterns
-- productivity balance
-- wellness observations
+- mood patterns
+- sleep balance
+- exercise consistency
+- productivity and wellness balance
+
+Rules:
+- ALWAYS respond in English
+- maximum 1 sentence
+- natural and human-like
+- concise and supportive
+- avoid robotic wording
+- avoid repeating too many numbers
+- focus only on the most important insight
+- do not exaggerate
+- no markdown
+- no extra explanation
 
 Habit Data:
 ${JSON.stringify(compactHabits)}
-
-Rules:
-- concise
-- human-like
-- supportive
-- max 3 sentences
 
 Return ONLY valid JSON:
 
@@ -52,18 +75,28 @@ Return ONLY valid JSON:
 
           messages: [
             {
+              role: "system",
+              content:
+                "You are a concise wellness insight assistant that ALWAYS responds in clear natural English.",
+            },
+            {
               role: "user",
               content: prompt,
             },
           ],
+
           response_format: {
             type: "json_object",
           },
 
-          temperature: 0.7,
+          temperature: 0.3,
         }),
       }
     );
+
+    if (!res.ok) {
+      throw new Error("Failed to generate AI insight");
+    }
 
     const json: any = await res.json();
 
@@ -76,7 +109,6 @@ Return ONLY valid JSON:
       throw new Error("AI empty response");
     }
 
-
     content = content
       .replace(/```json/g, "")
       .replace(/```/g, "")
@@ -86,16 +118,15 @@ Return ONLY valid JSON:
 
     return {
       summary:
-        parsed.summary ||
-        "Your habits are being monitored consistently.",
+        parsed.summary?.trim() ||
+        "Your wellness condition appears fairly stable this week.",
     };
   } catch (error) {
     console.log("AI ERROR:", error);
 
-
     return {
       summary:
-        "Your habits show ongoing activity and self-monitoring.",
+        "Your wellness condition appears fairly stable this week.",
     };
   }
 };
