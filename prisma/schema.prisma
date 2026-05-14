@@ -1,0 +1,88 @@
+generator client {
+  provider = "prisma-client-js"
+  engineType = "binary"
+}
+
+datasource db {
+  provider = "mysql"
+   url     = env("DATABASE_URL")
+  
+}
+
+model User {
+  id        String   @id @default(uuid())
+  name      String
+  email     String   @unique
+  password  String
+  createdAt DateTime @default(now())
+  currentStreak Int @default(0)
+  longestStreak Int @default(0)
+  lastEntryDate DateTime?
+
+  habits    Habit[]
+  insights  Insight[]
+  tokens    RefreshToken[]
+}
+model RefreshToken {
+  id        String   @id @default(uuid())
+  token     String @unique
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  createdAt DateTime @default(now())
+  expiresAt DateTime
+}
+
+model Habit {
+  id        String      @id @default(uuid())
+  userId    String
+
+  sleep     Float
+  work      Float
+  exercise  Int
+  mood      Int
+  note      String?
+
+  entryDate DateTime
+  createdAt DateTime @default(now())
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+  habitLogs HabitLog[]
+
+  @@unique([userId, entryDate])
+  @@index([userId])
+
+}
+
+model HabitLog {
+  id        String   @id @default(uuid())
+  userId    String?
+  date      DateTime
+  value     Int     
+  createdAt DateTime @default(now())
+
+  habitId String
+  habit   Habit @relation(fields: [habitId], references: [id])
+  @@unique([habitId, date])
+  @@index([habitId])
+}
+
+model Insight {
+  id             String      @id @default(uuid())
+  userId         String
+
+  summary        String
+  recommendation String
+  period         InsightPeriod
+  startDate      DateTime?
+  endDate        DateTime?
+
+  createdAt      DateTime @default(now())
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+  @@index([userId])
+}
+enum InsightPeriod {
+  DAILY
+  WEEKLY
+  MONTHLY
+}
